@@ -1045,7 +1045,7 @@
                                 PreviewMouseWheel="Disable_MouseWheel" CellEditEnding="Config_Validate_CellEditEndingChanged" RowEditEnding="Config_Validate_RowEditEndingChanged" LostFocus="Config_Validate_Changed">
 
                                 <ui:DataGrid.Columns>
-                                    <DataGridCheckBoxColumn Binding="{Binding isActive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="1*" MaxWidth="70">
+                                    <DataGridCheckBoxColumn Binding="{Binding isActive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="1*" MaxWidth="90">
                                         <DataGridCheckBoxColumn.HeaderTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding DataContext.L[002_008_103], RelativeSource={RelativeSource AncestorType=DataGrid}}" d:Text="Active"/>
@@ -1053,7 +1053,7 @@
                                         </DataGridCheckBoxColumn.HeaderTemplate>
                                     </DataGridCheckBoxColumn>
 
-                                    <DataGridTextColumn Binding="{Binding metadataAlias, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="1*" MaxWidth="150">
+                                    <DataGridTextColumn Binding="{Binding metadataAlias, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="1*" MaxWidth="200">
                                         <DataGridTextColumn.HeaderTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding DataContext.L[002_008_104], RelativeSource={RelativeSource AncestorType=DataGrid}}" d:Text="Metadata alias"/>
@@ -1061,7 +1061,7 @@
                                         </DataGridTextColumn.HeaderTemplate>
                                     </DataGridTextColumn>
 
-                                    <DataGridTextColumn Binding="{Binding pluginBitness, Mode=OneWay}" IsReadOnly="True" Width="1*" MaxWidth="110">
+                                    <DataGridTextColumn Binding="{Binding pluginBitness, Mode=OneWay}" IsReadOnly="True" Width="1*" MaxWidth="180">
                                         <DataGridTextColumn.HeaderTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding DataContext.L[002_008_105], RelativeSource={RelativeSource AncestorType=DataGrid}}" d:Text="Architecture"/>

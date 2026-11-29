@@ -22,6 +22,7 @@ using System.Windows.Threading;
 using System.Xaml;
 using System.Xml.Serialization;
 using Wpf.Ui.Appearance;
+using System.Xml.Linq;
 
 #pragma warning disable IDE0044 // Make field readonly
 #pragma warning disable IDE1006 // Naming
@@ -89,7 +90,7 @@ namespace tcmatch.Core
         public static LanguageManager languageManager = new LanguageManager();
         public static Config config { get; set; }
 
-        public static ConfigWindow configWindow = null;
+        public static Window configWindow = null; // Use the base Window type instead of ConfigWindow to avoid an immediate loading error if Wpf.Ui.dll is missing.
 
         public static int benchmarkEvaluationCount = 0;
         public static long benchmarkTotalExecutionTicks = 0;
@@ -150,6 +151,40 @@ namespace tcmatch.Core
             AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
 
             Log(LoggingLevel.Level_2_Startup, $"   ├── PluginFolder (DLL and Data location):".PadRight(60) + pluginFolder);
+
+            string[] requiredFiles = {
+                @"Wpf.Ui.dll",
+                @"Wpf.Ui.Abstractions.dll",
+                @"Markdig.dll",
+                @"Microsoft.Web.WebView2.Wpf.dll",
+                @"System.Buffers.dll",
+                @"System.Memory.dll",
+                @"System.Numerics.Vectors.dll",
+                @"System.Runtime.CompilerServices.Unsafe.dll",
+                @"x32\Microsoft.Web.WebView2.Core.dll",
+                @"x32\WebView2Loader.dll",
+                @"x64\Microsoft.Web.WebView2.Core.dll",
+                @"x64\WebView2Loader.dll"
+            };
+
+            string missingFiles = "";
+
+            foreach(string requiredFile in requiredFiles) {
+                string requiredFileWithPath = Path.Combine(pluginFolder, requiredFile);
+
+                if(!File.Exists(requiredFileWithPath)) {
+                    missingFiles += "\r\n" + requiredFileWithPath;
+                    Log(LoggingLevel.Level_1_Errors, $"   │   Error: Required file is missing:".PadRight(60) + requiredFileWithPath);
+                }
+            }
+
+            if(!string.IsNullOrEmpty(missingFiles)) {
+                System.Windows.MessageBox.Show(
+                    "QSX2 cannot start because the installation is incomplete.\r\n\r\n" +
+                    "The following required files are missing:" + missingFiles + "\r\n\r\n" +
+                    "Please reinstall QSX2, including all required files and subfolders.", "QuickSearch eXtended 2 - Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error
+                );
+            }
             #endregion
             #region 2.1 Default DataFolder (%appdata%\QSX2)
             dataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "QSX2");
@@ -6594,7 +6629,7 @@ namespace tcmatch.Core
                         } catch(Exception ex) {
                             Plugin.Log(LoggingLevel.Level_1_Errors, $"Error: Could not show search assistant: {ex.Message}{Environment.NewLine}{ex}");
 
-                            System.Windows.MessageBox.Show($"UI Thread Error: {ex}");
+                            System.Windows.MessageBox.Show($"UI Thread Error: {ex}", "QuickSearch eXtended 2 - Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                             uiDispatcher = null;
                             isInitializing = false;
                         }
@@ -6678,8 +6713,8 @@ namespace tcmatch.Core
             }
         }
         #endregion
-        #region public static async Task<Wpf.Ui.Controls.MessageBoxResult> ShowThemedMessageBox(Window owner, string text, string title, Wpf.Ui.Controls.SymbolRegular symbol, string primaryButtonText, string closeButtonText)
-        public static async Task<Wpf.Ui.Controls.MessageBoxResult> ShowThemedMessageBox(Window owner, string text, string title, Wpf.Ui.Controls.SymbolRegular symbol, string primaryButtonText, string closeButtonText)
+        #region public static async Task<Wpf.Ui.Controls.MessageBoxResult> ShowThemedMessageBox(Window owner, string text, string title, Wpf.Ui.Controls.SymbolRegular symbol, string primaryButtonText, string closeButtonText = null, string secondaryButtonText = null)
+        public static async Task<Wpf.Ui.Controls.MessageBoxResult> ShowThemedMessageBox(Window owner, string text, string title, Wpf.Ui.Controls.SymbolRegular symbol, string primaryButtonText, string closeButtonText = null, string secondaryButtonText = null)
         {
             var grid = new System.Windows.Controls.Grid();
             grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = System.Windows.GridLength.Auto });
@@ -6697,7 +6732,6 @@ namespace tcmatch.Core
                 Title = title,
                 Content = grid,
                 PrimaryButtonText = primaryButtonText,
-                CloseButtonText = closeButtonText,
                 WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
                 Owner = owner,
 
@@ -6705,6 +6739,10 @@ namespace tcmatch.Core
                 // Setting WindowStyle.None prevents this initial white flicker.
                 WindowStyle = WindowStyle.None
             };
+
+            if(closeButtonText != null) uiMessageBox.CloseButtonText = closeButtonText;
+            else uiMessageBox.IsCloseButtonEnabled = false;
+            if(secondaryButtonText != null) uiMessageBox.SecondaryButtonText = secondaryButtonText;
 
             // Restore the normal window style shortly after the window has been initialized.
             // This brings back the native window shadow without reintroducing the visible white frame during startup in dark mode.
@@ -6754,6 +6792,8 @@ namespace tcmatch.Core
         private bool _personalShowEnglishOverride = false;
         private bool _webViewInitializationFailed = false;
         private Microsoft.Web.WebView2.Core.CoreWebView2Environment _webViewEnvironment;
+        private EventHandler<Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs> _documentationNavigationCompletedHandler;
+        private EventHandler<Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs> _personalNavigationCompletedHandler;
 
         // Basic actions
         #region public ConfigWindow()
@@ -6869,10 +6909,30 @@ namespace tcmatch.Core
             string originalXml = Plugin.ConfigToString(Plugin.config);
 
             // Ask user if they really want to discard changes
-            if(currentXml != originalXml && Wpf.Ui.Controls.MessageBoxResult.Primary != await WindowHelper.ShowThemedMessageBox(this,
-                config.L[001_002_007] /* There are unsaved changes. Do you want to discard these changes? */,
-                config.L[001_002_006] /* Discard changes? */, Wpf.Ui.Controls.SymbolRegular.Delete24, config.L[001_002_008] /* Yes */, config.L[001_002_009] /* No */)
-                ) e.Cancel = true;
+            if(currentXml != originalXml) {
+
+                while(true) {
+                    string changes = null;
+
+                    var result = await WindowHelper.ShowThemedMessageBox(this,
+                        config.L[001_002_007] /* There are unsaved changes. Do you want to discard these changes? */,
+                        config.L[001_002_006] /* Discard changes? */, Wpf.Ui.Controls.SymbolRegular.Delete24, config.L[001_002_008] /* Yes */, config.L[001_002_009] /* No */, config.L[001_002_010] /* Details… */);
+
+                    if(result == Wpf.Ui.Controls.MessageBoxResult.Primary) break;
+
+                    if(result == Wpf.Ui.Controls.MessageBoxResult.Secondary) {
+                        if(changes == null) changes = GetXmlChanges(originalXml, currentXml);
+                        await WindowHelper.ShowThemedMessageBox(this,
+                            config.L[001_002_012] /* The following configuration changes were detected: */ + "\r\n\r\n" + changes,
+                            config.L[001_002_011] /* Change details */, Wpf.Ui.Controls.SymbolRegular.Info24, config.L[001_002_013] /* OK */);
+
+                        continue;
+                    }
+
+                    e.Cancel = true;
+                    break;
+                }
+            }
         }
 
         private void Window_Closed(object sender, System.EventArgs e)
@@ -6880,6 +6940,71 @@ namespace tcmatch.Core
             searchAssistantWindow.DataContext = null;
             searchAssistantWindow.DataContext = Plugin.config;
             searchAssistantWindow.config = Plugin.config;
+        }
+        #endregion
+        #region private static string GetXmlChanges(string oldXml, string newXml)
+        private static string GetXmlChanges(string oldXml, string newXml)
+        {
+            var oldValues = FlattenXml(oldXml);
+            var newValues = FlattenXml(newXml);
+
+            var changes = "";
+
+            foreach(string path in oldValues.Keys.Union(newValues.Keys).OrderBy(x => x, StringComparer.Ordinal)) {
+                bool hasOld = oldValues.TryGetValue(path, out string oldValue);
+                bool hasNew = newValues.TryGetValue(path, out string newValue);
+
+                if(!hasOld) changes += $"\r\n+ {path} = {FormatXmlValue(newValue)}";
+                else if(!hasNew) changes += $"\r\n- {path} = {FormatXmlValue(oldValue)}";
+                else if(oldValue != newValue) changes += $"\r\n✎ {path}: {FormatXmlValue(oldValue)} ➜ {FormatXmlValue(newValue)}";
+            }
+
+            return changes;
+        }
+
+        private static Dictionary<string, string> FlattenXml(string xml)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            var document = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
+
+            if(document.Root != null) AddXmlElement(document.Root, document.Root.Name.LocalName, result);
+
+            return result;
+        }
+
+        private static void AddXmlElement(XElement element, string path, Dictionary<string, string> result)
+        {
+            foreach(var attribute in element.Attributes()) {
+                if(!attribute.IsNamespaceDeclaration) result[path + "/@" + attribute.Name.LocalName] = attribute.Value;
+            }
+
+            var children = element.Elements().ToList();
+
+            if(children.Count == 0) {
+                result[path] = element.Value;
+                return;
+            }
+
+            var counts = children.GroupBy(x => x.Name).ToDictionary(x => x.Key, x => x.Count());
+
+            var indices = new Dictionary<XName, int>();
+
+            foreach(var child in children) {
+                indices.TryGetValue(child.Name, out int index);
+                index++;
+                indices[child.Name] = index;
+
+                string name = child.Name.LocalName;
+
+                if(counts[child.Name] > 1) name += $"[{index}]";
+
+                AddXmlElement(child, path + "/" + name, result);
+            }
+        }
+
+        private static string FormatXmlValue(string value)
+        {
+            return "\"" + value.Replace("\r", "\\r").Replace("\n", "\\n") + "\"";
         }
         #endregion
         #region Close window on ESC key release
@@ -7543,8 +7668,9 @@ namespace tcmatch.Core
             }
 
             // 3. Update UI states via Data-Binding properties
-            config.viewDocumentationCurrentLanguage = string.Format(config.L[003_002_001] /* Version "{0} {1}" */, languageDefinitionToLoad.languageNameLocal, languageDefinitionToLoad.readmeVersion);
+            config.viewDocumentationCurrentLanguage = config.L[003_002_007] /* Loading content … */;
             config.OnPropertyChanged(nameof(config.viewDocumentationCurrentLanguage));
+            await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
             if(languageToLoad == languageToToggle) {
                 config.viewDocumentationToggleLanguage_Visibility = Visibility.Collapsed;
@@ -7566,9 +7692,24 @@ namespace tcmatch.Core
             string htmlContent = GetHtmlFromMarkdown(markupContent, config.theme);
             _documentationIsLoaded = true;
 
-            // 5. Initialize browser engine and navigate
+            // 5. Initialize browser engine
             await InitializeWebViewOnceAsync(docWebView);
             if(_webViewInitializationFailed) { DocumentationShowWebViewUnavailable(); return; }
+
+            // 6. Navigate and update UI once navigation is completed
+            if(_documentationNavigationCompletedHandler != null) docWebView.NavigationCompleted -= _documentationNavigationCompletedHandler;
+
+            EventHandler<Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs> navigationCompletedHandler = null;
+            navigationCompletedHandler = (s, e) => {
+                docWebView.NavigationCompleted -= navigationCompletedHandler;
+                if(_documentationNavigationCompletedHandler == navigationCompletedHandler) _documentationNavigationCompletedHandler = null;
+
+                config.viewDocumentationCurrentLanguage = string.Format(config.L[003_002_001] /* Version "{0} {1}" */, languageDefinitionToLoad.languageNameLocal, languageDefinitionToLoad.readmeVersion);
+                config.OnPropertyChanged(nameof(config.viewDocumentationCurrentLanguage));
+            };
+
+            _documentationNavigationCompletedHandler = navigationCompletedHandler;
+            docWebView.NavigationCompleted += navigationCompletedHandler;
             docWebView.NavigateToString(htmlContent);
         }
         #endregion
@@ -7850,8 +7991,9 @@ namespace tcmatch.Core
             }
 
             // 3. Update UI states via Data-Binding properties
-            config.viewPersonalCurrentLanguage = string.Format(config.L[005_002_001] /* {0} */, languageDefinitionToLoad.languageNameLocal);
+            config.viewPersonalCurrentLanguage = config.L[003_002_007] /* Loading content … */;
             config.OnPropertyChanged(nameof(config.viewPersonalCurrentLanguage));
+            await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
             if(languageToLoad == languageToToggle) {
                 config.viewPersonalToggleLanguage_Visibility = Visibility.Collapsed;
@@ -7867,9 +8009,24 @@ namespace tcmatch.Core
             string htmlContent = GetHtmlFromMarkdown(markupContent, config.theme);
             _personalIsLoaded = true;
 
-            // 5. Initialize browser engine and navigate
+            // 5. Initialize browser engine
             await InitializeWebViewOnceAsync(personalWebView);
             if(_webViewInitializationFailed) { PersonalShowWebViewUnavailable(); return; }
+
+            // 6. Navigate and update UI once navigation is completed
+            if(_personalNavigationCompletedHandler != null) personalWebView.NavigationCompleted -= _personalNavigationCompletedHandler;
+
+            EventHandler<Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs> navigationCompletedHandler = null;
+            navigationCompletedHandler = (s, e) => {
+                personalWebView.NavigationCompleted -= navigationCompletedHandler;
+                if(_personalNavigationCompletedHandler == navigationCompletedHandler) _personalNavigationCompletedHandler = null;
+
+                config.viewPersonalCurrentLanguage = string.Format(config.L[005_002_001] /* {0} */, languageDefinitionToLoad.languageNameLocal);
+                config.OnPropertyChanged(nameof(config.viewPersonalCurrentLanguage));
+            };
+
+            _personalNavigationCompletedHandler = navigationCompletedHandler;
+            personalWebView.NavigationCompleted += navigationCompletedHandler;
             personalWebView.NavigateToString(htmlContent);
         }
         #endregion
@@ -9229,7 +9386,7 @@ namespace tcmatch.Core
             } catch(Exception ex) {
                 Plugin.Log(LoggingLevel.Level_1_Errors, $"Error: Could not open configuration: {ex.Message}{Environment.NewLine}{ex}");
 
-                System.Windows.MessageBox.Show($"Error opening configuration: {ex}");
+                System.Windows.MessageBox.Show($"Error opening configuration: {ex}", "QuickSearch eXtended 2 - Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 throw;
             } finally {
                 // Safely reset the flag as soon as the modal window loop exits

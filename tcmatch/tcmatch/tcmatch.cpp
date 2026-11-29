@@ -74,6 +74,18 @@ static Assembly^ ResolveAssembly(Object^ sender, ResolveEventArgs^ args)
             try {
                 return Assembly::LoadFrom(coreDllPath);
             } catch(Exception^ ex) {
+                if(!File::Exists(coreDllPath)) {
+                    if(loggingActive) Log("Error: Required file is missing: " + coreDllPath);
+
+                    ShowErrorMessage(
+                        "QSX2 cannot start because the installation is incomplete.\r\n\r\n"
+                        "The following required file is missing:\r\n" + coreDllPath + "\r\n\r\n"
+                        "Please reinstall QSX2, including all required files and subfolders."
+                    );
+
+                    return nullptr;
+                }
+
                 try {
                     String^ streamPath = coreDllPath + ":Zone.Identifier";
                     pin_ptr<const wchar_t> streamPathPtr = PtrToStringChars(streamPath);

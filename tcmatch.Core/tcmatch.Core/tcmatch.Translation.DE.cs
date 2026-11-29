@@ -19,6 +19,10 @@
 001_002_007=Es gibt ungespeicherte Änderungen. Möchtest du diese Änderungen verwerfen?
 001_002_008=Ja
 001_002_009=Nein
+001_002_010=Details…
+001_002_011=Änderungsdetails
+001_002_012=Folgende Änderungen an der Konfiguration wurden erkannt:
+001_002_013=OK
 001_002_100=Zeichen für globale ODER-Verknüpfung
 001_002_101=Zeichen für UND-Verknüpfung
 001_002_102=Zeichen für Negation
@@ -256,6 +260,7 @@
 003_002_004=# ❌ Dokumentation fehlt\n\n**Fehler beim Einlesen der Datei:**\n\n```{0}```\n\n**Fehlermeldung:**\n\n```\n{1}\n```
 003_002_005=WebView2 konnte nicht initialisiert werden.
 003_002_006=Online-Version öffnen
+003_002_007=Inhalt wird geladen …
 
 004_001_001=Logdatei
 

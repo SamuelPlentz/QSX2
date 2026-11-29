@@ -19,6 +19,10 @@
 001_002_007=There are unsaved changes. Do you want to discard these changes?
 001_002_008=Yes
 001_002_009=No
+001_002_010=Details…
+001_002_011=Change details
+001_002_012=The following configuration changes were detected:
+001_002_013=OK
 001_002_100=Character for global OR operator
 001_002_101=Character for AND operator
 001_002_102=Character for negation
@@ -256,6 +260,7 @@
 003_002_004=# ❌ Documentation missing\n\n**Error reading file:**\n\n```{0}```\n\n**Error message:**\n\n```\n{1}\n```
 003_002_005=WebView2 could not be initialized.
 003_002_006=Open online version
+003_002_007=Loading content …
 
 004_001_001=Log file
 
