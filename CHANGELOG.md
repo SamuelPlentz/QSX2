@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## 📦 QuickSearch eXtended 2 — Version 2026-11-30
+
+### 🛡️ Startup, Compatibility & Diagnostics
+
+- **Missing Dependency Detection:** Added checks for required DLLs during startup. If files are missing, an error message lists the affected paths and recommends reinstalling QSX2.
+- **Improved Error Messages:** Added descriptive titles and error icons to previously unlabelled error dialogs.
+
+### ⚙️ Configuration & Usability
+
+- **Configuration Change Details:** Added a Details… option to the unsaved-changes dialog. Users can now inspect individual configuration changes before deciding whether to discard them.
+- **Improved Configuration Layout:** Widened metadata columns to accommodate longer Russian translations.
+- **WebView Loading Feedback:** Added a loading indicator for the Documentation and Personal Note views.
+
+### 🌍 Localization
+
+- **New translation strings (English, German and Russian):** `001_002_010`, `001_002_011`, `001_002_012`, `001_002_013` and `003_002_007`.
+- **Improved translation strings (Russian):** `100_003_012`.
+
 ## 📦 QuickSearch eXtended 2 — Version 2026-11-27
 
 ❤️ Special thanks to AntonyD for contributing the Russian translation!
@@ -24,10 +42,10 @@ All notable changes to this project will be documented in this file.
 - **Window Management:** Changed the configuration window to a normal, non-TopMost window. The Search Assistant's TopMost state is temporarily disabled while the configuration window is open and restored when it closes.
 - **Improved Tooltips:** Changed tooltips to use left-aligned, wrapping text instead of the default justified alignment.
 
-### 🌐 Localization
+### 🌍 Localization
 
 - **Russian Language Support:** Added a complete Russian UI translation contributed by AntonyD. Added Russian to the language selection and credited the translator in both README files.
-- **New translation strings (DE, EN and RU):** `003_002_005`, `003_002_006`, `100_003_012`, `100_003_013` The four new strings were added to the German and English translations and included in the new Russian translation.
+- **New translation strings (English, German and Russian):** `003_002_005`, `003_002_006`, `100_003_012` and `100_003_013`.
 
 ### 📖 Documentation
 

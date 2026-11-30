@@ -62,7 +62,7 @@ namespace tcmatch.Core
         public static readonly Language languageDefault = Language.English;
         #endregion
         #region Global fields
-        public static string version = "2026-11-27"; // #RELEASE
+        public static string version = "2026-11-30"; // #RELEASE
 
         // Path to files and folders
         public static string pluginFolder;             // e.g., C:\Total Commander\QSX2\
@@ -6910,10 +6910,9 @@ namespace tcmatch.Core
 
             // Ask user if they really want to discard changes
             if(currentXml != originalXml) {
+                string changes = null;
 
                 while(true) {
-                    string changes = null;
-
                     var result = await WindowHelper.ShowThemedMessageBox(this,
                         config.L[001_002_007] /* There are unsaved changes. Do you want to discard these changes? */,
                         config.L[001_002_006] /* Discard changes? */, Wpf.Ui.Controls.SymbolRegular.Delete24, config.L[001_002_008] /* Yes */, config.L[001_002_009] /* No */, config.L[001_002_010] /* Details… */);
