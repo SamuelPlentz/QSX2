@@ -306,7 +306,7 @@ namespace tcmatch.Core
 
             // Find default language
             foreach(LanguageDefinition availableLanguage in Plugin.languageManager.availableLanguages.Values) {
-                if(availableLanguage.languageIsoCode == currentLanguageIsoCode) {
+                if(availableLanguage.languageIsoCode == currentLanguageIsoCode || availableLanguage.languageIsoCode == CultureInfo.CurrentCulture.Name) {
                     languageDefault = availableLanguage.language;
                     break;
                 }
@@ -1124,7 +1124,8 @@ namespace tcmatch.Core
     {
         English,
         German,
-        Russian
+        Russian,
+        ChineseTraditionalTaiwan
     }
     #endregion
     #region LanguageDefinition Class
@@ -1586,7 +1587,8 @@ namespace tcmatch.Core
             availableLanguages = new Dictionary<Language, LanguageDefinition> {
                 { Language.English, new LanguageDefinition { language = Language.English, languageNameEnglish = TranslationEN.languageNameEnglish, languageNameLocal = TranslationEN.languageNameLocal, languageIsoCode = TranslationEN.languageIsoCode, readmeVersion = TranslationEN.readmeVersion, personalNote = TranslationEN.personalNote, rawData = TranslationEN.rawData } },
                 { Language.German,  new LanguageDefinition { language = Language.German,  languageNameEnglish = TranslationDE.languageNameEnglish, languageNameLocal = TranslationDE.languageNameLocal, languageIsoCode = TranslationDE.languageIsoCode, readmeVersion = TranslationDE.readmeVersion, personalNote = TranslationDE.personalNote, rawData = TranslationDE.rawData } },
-                { Language.Russian, new LanguageDefinition { language = Language.Russian, languageNameEnglish = TranslationRU.languageNameEnglish, languageNameLocal = TranslationRU.languageNameLocal, languageIsoCode = TranslationRU.languageIsoCode, readmeVersion = TranslationRU.readmeVersion, personalNote = TranslationRU.personalNote, rawData = TranslationRU.rawData } }
+                { Language.Russian, new LanguageDefinition { language = Language.Russian, languageNameEnglish = TranslationRU.languageNameEnglish, languageNameLocal = TranslationRU.languageNameLocal, languageIsoCode = TranslationRU.languageIsoCode, readmeVersion = TranslationRU.readmeVersion, personalNote = TranslationRU.personalNote, rawData = TranslationRU.rawData } },
+                { Language.ChineseTraditionalTaiwan, new LanguageDefinition { language = Language.ChineseTraditionalTaiwan, languageNameEnglish = TranslationZHTW.languageNameEnglish, languageNameLocal = TranslationZHTW.languageNameLocal, languageIsoCode = TranslationZHTW.languageIsoCode, readmeVersion = TranslationZHTW.readmeVersion, personalNote = TranslationZHTW.personalNote, rawData = TranslationZHTW.rawData } }
             };
         }
     }
