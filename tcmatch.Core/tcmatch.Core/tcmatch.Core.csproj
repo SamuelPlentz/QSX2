@@ -61,6 +61,7 @@
     <Compile Include="tcmatch.Core.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="tcmatch.Translation.RU.cs" />
+    <Compile Include="tcmatch.Translation.ZH-TW.cs" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="ConfigWindow.xaml">
